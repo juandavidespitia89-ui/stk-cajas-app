@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>STK Cajas</title>
+
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2d89ef">
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <style>
+    body { font-family: Arial; }
+    table { border-collapse: collapse; }
+    td, th { border: 1px solid #ccc; padding: 8px; text-align: center; }
+    input { width: 120px; text-align: center; }
+    .activo { background: #d4edda; }
+    button { margin: 5px; padding: 10px; }
+  </style>
+</head>
+<body>
+
+<h2>Asignación STK</h2>
+
+<button onclick="iniciarScanner()">📷 Escanear</button>
+<button onclick="descargarCSV()">📤 Excel</button>
+
+<table id="tabla">
+<tr><th>caja sia</th><th>stk caja</th></tr>
+</table>
+
+<div id="reader" style="width:300px;"></div>
+
+<script>
+const cajas = [9,47,48,81,155,181,191,277,369,457,460,480,487,492,500,
+506,510,511,542,659,660,704,714,783,796,798,801,811,812,
+835,866,867,893,904,915,919,928,960,976,995,1008,1012,
+1022,1098,1101,1103,1178,1186,1194,1216,1276,1277,1290,
+1306,1318,1323,1351,1375,1381,1391,1416,1468,1482,1552,
+1557,1573,1615];
+
+let filaActiva = null;
+const tabla = document.getElementById("tabla");
+
+cajas.forEach(num => {
+  let row = tabla.insertRow();
+  let c1 = row.insertCell(0);
+  let c2 = row.insertCell(1);
+
+  c1.innerText = num;
+
+  let input = document.createElement("input");
+  input.onclick = () => {
+    document.querySelectorAll("tr").forEach(r=>r.classList.remove("activo"));
+    row.classList.add("activo");
+    filaActiva = input;
+  };
+
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") mover(input);
+  });
+
+  c2.appendChild(input);
+});
+
+function mover(input){
+  let inputs=[...document.querySelectorAll("input")];
+  let i=inputs.indexOf(input);
+  if(inputs[i+1]){
+    inputs[i+1].focus();
+    filaActiva=inputs[i+1];
+  }
+}
+
+function iniciarScanner(){
+  if(!filaActiva){ alert("Selecciona fila"); return; }
+
+  let qr=new Html5Qrcode("reader");
+  qr.start({facingMode:"environment"},{fps:10},
+    txt=>{
+      filaActiva.value=txt;
+      mover(filaActiva);
+      qr.stop();
+    }
+  );
+}
+
+function descargarCSV(){
+  let csv="caja sia,stk caja\n";
+  document.querySelectorAll("#tabla tr").forEach((f,i)=>{
+    if(i===0)return;
+    let c=f.cells[0].innerText;
+    let v=f.cells[1].querySelector("input").value;
+    csv+=c+","+v+"\n";
+  });
+
+  let blob=new Blob([csv]);
+  let a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="stk.csv";
+  a.click();
+}
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+
+</body>
+</html>
